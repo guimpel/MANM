@@ -116,12 +116,14 @@
 
     .company-panel {
       position: absolute;
-      top: calc(100% + 12px);
-      right: 0;
-      width: min(272px, calc(100vw - 48px));
-      padding: 8px 22px;
-      border: 1px solid rgba(169, 154, 123, 0.34);
-      background: var(--steel);
+      top: calc(100% + 4px);
+      right: 10px;
+      width: max-content;
+      max-width: calc(100vw - 48px);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      text-align: right;
     }
 
     .company-panel[hidden] {
@@ -135,22 +137,11 @@
     }
 
     .company-panel li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 18px 0;
-      color: var(--ivory);
-      font: 400 20px/1.3 Georgia, "Times New Roman", serif;
-    }
-
-    .company-panel li + li {
-      border-top: 1px solid rgba(169, 154, 123, 0.2);
-    }
-
-    .company-flag {
-      flex-shrink: 0;
-      font: 400 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      padding: 6px 0;
+      color: var(--bronze);
+      font: 400 14px/1.35 Arial, Helvetica, sans-serif;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -171,10 +162,10 @@
     </button>
     <section class="company-panel" id="company-panel" aria-label="Empresas do grupo" hidden>
       <ul>
-        <li><span>Artan</span><span class="company-flag" role="img" aria-label="Brasil">🇧🇷</span></li>
-        <li><span>Movante</span><span class="company-flag" role="img" aria-label="Brasil">🇧🇷</span></li>
-        <li><span>Bearan</span><span class="company-flag" role="img" aria-label="Estados Unidos">🇺🇸</span></li>
-        <li><span>eMOVAN</span><span class="company-flag" role="img" aria-label="Espanha">🇪🇸</span></li>
+        <li>Artan</li>
+        <li>Movante</li>
+        <li>Bearan</li>
+        <li>Emovan</li>
       </ul>
     </section>
   </div>
