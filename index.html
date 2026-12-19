@@ -79,6 +79,79 @@
         font-size: 37px;
       }
     }
+
+    /* Discreet group menu — Heritage Executive */
+    .group-menu {
+      position: fixed;
+      top: clamp(16px, 3.2vw, 36px);
+      right: clamp(16px, 3.2vw, 36px);
+      z-index: 10;
+    }
+
+    .menu-toggle {
+      display: grid;
+      place-content: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--bronze);
+      cursor: pointer;
+    }
+
+    .menu-toggle span {
+      display: block;
+      width: 23px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    .menu-toggle:focus-visible {
+      outline: 1px solid var(--bronze);
+      outline-offset: 3px;
+    }
+
+    .company-panel {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      width: min(272px, calc(100vw - 48px));
+      padding: 8px 22px;
+      border: 1px solid rgba(169, 154, 123, 0.34);
+      background: var(--steel);
+    }
+
+    .company-panel[hidden] {
+      display: none;
+    }
+
+    .company-panel ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .company-panel li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 0;
+      color: var(--ivory);
+      font: 400 20px/1.3 Georgia, "Times New Roman", serif;
+    }
+
+    .company-panel li + li {
+      border-top: 1px solid rgba(169, 154, 123, 0.2);
+    }
+
+    .company-flag {
+      flex-shrink: 0;
+      font: 400 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    }
   </style>
 </head>
 <body>
@@ -89,5 +162,47 @@
       <span class="group">GROUP</span>
     </h1>
   </main>
+
+  <div class="group-menu" id="group-menu">
+    <button class="menu-toggle" type="button" aria-label="Abrir empresas do grupo" aria-controls="company-panel" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+    <section class="company-panel" id="company-panel" aria-label="Empresas do grupo" hidden>
+      <ul>
+        <li><span>Artan</span><span class="company-flag" role="img" aria-label="Brasil">🇧🇷</span></li>
+        <li><span>Movante</span><span class="company-flag" role="img" aria-label="Brasil">🇧🇷</span></li>
+        <li><span>Bearan</span><span class="company-flag" role="img" aria-label="Estados Unidos">🇺🇸</span></li>
+        <li><span>eMOVAN</span><span class="company-flag" role="img" aria-label="Espanha">🇪🇸</span></li>
+      </ul>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const menu = document.getElementById('group-menu');
+      const toggle = menu.querySelector('.menu-toggle');
+      const panel = document.getElementById('company-panel');
+
+      function setOpen(open) {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Fechar empresas do grupo' : 'Abrir empresas do grupo');
+      }
+
+      toggle.addEventListener('click', () => setOpen(panel.hidden));
+
+      document.addEventListener('click', (event) => {
+        if (!panel.hidden && !menu.contains(event.target)) setOpen(false);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
