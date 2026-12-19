@@ -143,6 +143,40 @@
       letter-spacing: 0.08em;
       white-space: nowrap;
     }
+
+    /* Heritage Executive: restrained interaction */
+    .company-panel li {
+      transition: color 250ms ease;
+    }
+
+    @media (hover: hover) {
+      .company-panel li:hover {
+        color: var(--ivory);
+      }
+    }
+
+    .company-panel li:focus-within {
+      color: var(--ivory);
+    }
+
+    .company-panel:not([hidden]) {
+      animation: company-menu-reveal 250ms ease both;
+    }
+
+    @keyframes company-menu-reveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .company-panel li {
+        transition: none;
+      }
+
+      .company-panel:not([hidden]) {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
