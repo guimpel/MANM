@@ -1,0 +1,167 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#122a39"><title>eMOVAN • Administração</title><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'"><style>*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#142e3d;font:15px/1.5 system-ui,sans-serif;--accent:#16394b}main{max-width:1180px;margin:auto;padding:0 32px 60px}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding:21px 0;border-bottom:1px solid #d5dfe6;margin-bottom:32px}.logo{font-size:23px;font-weight:800;letter-spacing:-1px}.logo i{color:#bd833b}small,label{display:block;color:#546a77;font-size:13px;font-weight:500}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(26px,4vw,36px);line-height:1.17;letter-spacing:-1px}h2{font-size:21px}h3{font-size:17px}p{color:#526a79}section,article,dialog{background:white;border:1px solid #dfe7ea;border-radius:18px;padding:24px;margin:16px 0;overflow-wrap:anywhere}dialog{margin:auto;width:min(470px,94%);color:inherit}dialog::backdrop{background:#102a3b99}input,select,textarea,button{font:inherit;border:1px solid #cdd9de;border-radius:10px;padding:12px;color:inherit;background:white}input,select,textarea{width:100%;margin:5px 0 16px;font-size:16px}button{cursor:pointer;font-weight:600;font-size:14px;padding:10px 15px}button:hover{filter:brightness(.94)}button:disabled{opacity:.55}.primary,form>button{background:var(--accent);border-color:transparent;color:white}form>button{width:100%;padding:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:15px}.grid article{margin:0}.tag{color:var(--accent);background:#edf2f5;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:650}.big{font-size:26px;font-weight:650;letter-spacing:-.7px}.line{padding:15px 0;border-top:1px solid #e4eaee}nav{margin:22px 0}.login{margin:9vh auto;display:grid;grid-template-columns:1fr 1fr;max-width:930px;overflow:hidden;padding:0;box-shadow:0 20px 60px #1028380e}.login>div{padding:clamp(25px,5vw,58px)}.hero{background:radial-gradient(ellipse at 90% 125%,#397284 0%,#163746 42%,#0e2433 85%);color:white;display:flex;flex-direction:column;justify-content:space-between;gap:54px}.hero p,.hero small{color:#c4d6df}.hero button{background:transparent;color:white;border-color:#7896a4}.hero h1{font-size:39px}.driver{max-width:520px;margin:auto}.driver input[name=plate]{text-align:center;letter-spacing:4px;text-transform:uppercase;font-size:26px}#toast:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#132d3d;color:white;padding:13px 20px;border-radius:12px;z-index:9}dialog img{max-width:100%}.error{color:#ab3023}input[type=checkbox]{width:auto}button.link{border:none;background:none;text-decoration:underline}details{margin-top:16px}summary{cursor:pointer}footer{margin-top:25px} @media(max-width:680px){main{padding:0 15px 35px}.login{grid-template-columns:1fr;margin:18px auto}.hero{gap:15px}.hero h1{font-size:25px}.hero p{display:none}header{margin-bottom:20px}section,article{padding:17px}.row{gap:8px}button{min-height:42px}}
+.view{width:100%;text-align:left;margin-bottom:10px;padding:12px 16px}.view span{float:right;font-size:20px}.login h2{font-size:25px}.login .hero{gap:26px}.hero button{background:#ffdfaa;color:#122a39;border:0} @media(max-width:680px){.login .hero{gap:12px}.login>div{padding:21px}.hero h1{font-size:23px}.view{padding:9px 14px}.login{margin:12px auto}.hero small:last-child{display:none}}</style><body><main></main><dialog></dialog><div id="toast" role="status"></div><script type=module>function normalizePlate(value) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+}
+
+function validatePlate(value) {
+  const plate = normalizePlate(value);
+  return /^[A-Z]{3}(?:\d{4}|\d[A-Z]\d{2})$/.test(plate);
+}
+const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+const ref=()=>crypto.randomUUID().replaceAll('-','')
+const logo='<div class="logo"><i>e</i>MOVAN</div>'
+const btn=(t,a,i='',cl='')=>`<button type="button" class="${cl}" data-a="${a}" data-i="${i}">${esc(t)}</button>`
+const inp=(k,t,type='text',extra='')=>`<label>${t}<input name="${k}" type="${type}" required ${extra}></label>`
+const form=(a,html,t)=>`<form data-a="${a}">${html}<button>${t}</button><div class="error" role="alert"></div></form>`
+const select=(key,label,opts)=>`<label>${label}<select name="${key}" required>${opts.map(([i,x])=>`<option value="${i}">${esc(x)}</option>`).join('')}</select></label>`
+const value=inp('value','Valor (R$)','number','min="0.01" step="0.01"')
+const creds=inp('login','Usuário ou e-mail','text','autocomplete="username"')+''
+let data={},challenge,focusOrg=0,target,install,tab='home',toastTimer
+const stamp=()=>new Date().toISOString().slice(0,16).replace('T',' ')
+const person=(id,login,role='gestor')=>({id,login,role,approve:true,blocked:0})
+const orgRow=(id,name,kind,login,saldo)=>({id,name,kind,slots:20,people:[person(id,login)],saldo,ledger:saldo?[{actor:'admin',kind:'Depósito',value:saldo,note:'Saldo inicial',created:stamp()}]:[]})
+const seed=()=>({profile:0,orgs:[orgRow(1,'Rota Sul','empresa','empresa',500000),orgRow(2,'Horizonte Locação','locadora','locadora',50000),orgRow(3,'Oficina Central','prestador','prestador',0)],vehicles:{ABC1D23:[1,'Toyota Hilux'],DEF4567:[2,'Fiat Mobi']},calls:[{id:1,org:1,plate:'ABC1D23',model:'Toyota Hilux',stage:'Aprovar',shop:3,price:48900,problem:'Bateria • Veículo sem partida',location:'Belo Horizonte, MG',created:stamp()},{id:2,org:2,plate:'DEF4567',model:'Fiat Mobi',stage:'Orçar',shop:3,price:0,problem:'Pneu • Dianteiro direito',location:'Vitória, ES',created:stamp()}]})
+let db=JSON.parse(sessionStorage.getItem('evPreview1')||'null')||seed()
+function save(){sessionStorage.setItem('evPreview1',JSON.stringify(db))}
+function need(ok,msg='Operação indisponível nesta etapa.'){if(!ok)throw Error(msg)}
+async function api(a,d={}){
+ let {orgs,calls,profile}=db, org=i=>orgs.find(o=>o.id===i),mine=org(profile),o=org(d.org),user=orgs.flatMap(o=>o.people).find(u=>u.id===d.id)
+ let c=calls.find(c=>d.ref?c.ref===d.ref:c.id===d.id)
+ const me=profile===-1?{id:-1,login:'admin',role:'admin',kind:'admin'}:mine?{...mine.people[0],org:mine.id,kind:mine.kind,name:mine.name}:null
+ const move=(row,kind,value,note)=>{need(Number.isSafeInteger(value));row.saldo+=value;row.ledger.unshift({kind,value,note,actor:me.login,created:stamp()})}
+ if(a==='state')return me?{me,orgs:mine?[mine]:orgs,calls:calls.filter(c=>c.stage!=='Coleta'&&(!mine||c.org===profile||c.shop===profile)).slice().reverse()}:{}
+ if(a==='logout')db.profile=0
+ if(a==='company'){let id=orgs.length+1;orgs.push(orgRow(id,d.name,d.kind,d.login,0))}
+ if(a==='staff'){need(o.people.length<20,'Sem vagas');o.people.push({...person(Date.now(),d.login,d.role),approve:!!d.approve})}
+ if(a==='permission')user.approve=d.approve
+ if(a==='access'||a==='block')(a==='access'?user:o).blocked=d.block?Date.now()/1000+3600:0
+ if(a==='deposit')move(o,'Depósito',d.value,d.note)
+ if(a==='vehicle')db.vehicles[normalizePlate(d.plate)]=[o.id,d.model]
+ if(a==='open'&&!c){let [org,model]=db.vehicles[d.plate]||[];need(!blocked(mine?.blocked)&&!blocked(orgs.find(x=>x.id===org)?.blocked),'Empresa suspensa');c={...d,id:calls.length+1,org,model,stage:'Coleta',created:stamp()};calls.push(c)}
+ if(a==='track')need(c)
+ if(a==='submit'){Object.assign(c,{location:d.location,problem:d.problem,front:d.front,detail:d.detail,extra:!!d.detail,stage:c.org?'Triagem':'Validar vínculo'})}
+ if(a==='photo')return {image:d.extra?c.detail:c.front}
+ if(a==='assign'){let v=db.vehicles[c.plate];need(v,'Vincule a placa a uma empresa primeiro.');[c.org,c.model]=v;c.shop=d.shop;c.stage='Orçar'}
+ if(a==='quote'){c.price=d.value;c.stage='Aprovar'}
+ if(a==='approve'){need(['Aprovar','Saldo insuficiente'].includes(c.stage));if(mine.saldo<c.price)c.stage='Saldo insuficiente';else{move(mine,'Reserva',-c.price,c.plate);c.stage='Autorizado'}}
+ if(a==='cancel'){if(c.stage==='Autorizado')move(org(c.org),'Estorno',c.price,c.plate);c.stage='Cancelado'}
+ if(a==='done')c.stage='Conferência'
+ if(a==='settle'){move(org(c.org),'Baixa',0,d.note);c.stage='Finalizado'}
+ save();return c||{}
+}
+function login(){
+ main.innerHTML=`<section class="login"><div class="hero">${logo}<div><small>ASSISTÊNCIA À FROTA</small><h1>Precisa de ajuda com o veículo?</h1><p>Abra um chamado pela placa, sem cadastro.</p>${btn('Iniciar como condutor →','driver')}</div><small>PRÉVIA INTERATIVA &nbsp; / &nbsp; 01</small></div><div><h2>Escolha uma visão</h2><p>Teste com dados fictícios nesta aba. Sem senha, envio ou pagamento real.</p>${[[-1,'Administrador','Visão geral da eMOVAN','#263743'],...db.orgs.map(o=>[o.id,({empresa:'Empresa',locadora:'Locadora',prestador:'Prestador'})[o.kind],o.name,({empresa:'#1659ad',locadora:'#146951',prestador:'#a44712'})[o.kind]])].map(([i,n,t,color])=>`<button type="button" class="view" data-a="view" data-i="${i}" style="border-left:5px solid ${color}">${n} <span>→</span><small>${esc(t)}</small></button>`).join('')}${btn('Reiniciar demonstração','reset','','link')}</div></section>`
+}
+function notice(t){let el=$('#toast');el.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.textContent='',4000)}
+function popup(title,body){dialog.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('Fechar','close')+'</div>'+body;dialog.showModal()}
+const photo=(k,t,required=false)=>`<label>${t}<input type=file name="${k}" accept="image/*" capture="environment" ${required?'required':''}></label>`
+async function driver(c){
+ document.body.style.setProperty('--accent','#634596')
+ if(!c && sessionStorage.call){try{c=await api('track',{ref:sessionStorage.call})}catch{sessionStorage.removeItem('call')}}
+ let body=''
+ if(!c)body='<h1>Qual é a placa?</h1><p>Use ABC1D23 ou DEF4567 para testar.</p>'+form('open',inp('plate','Placa do veículo','text','maxlength=8 placeholder="ABC1D23"'),'Iniciar atendimento')
+ else if(c.stage==='Coleta')body=`<small>CHAMADO #${c.id}</small><h1>${c.plate}</h1>`+form('submit',select('problem','O que aconteceu?',['Bateria','Pneu','Alternador','Não sei identificar','Outro'].map(x=>[x,x]))+'<label>Descrição opcional<textarea name="desc" maxlength="330"></textarea></label>'+inp('location','Local fictício','text','value="Belo Horizonte, MG"')+photo('front','Imagem de teste opcional • evite dados reais')+'<div id="detail">'+photo('detail','Foto de cima da bateria')+'</div>','Enviar solicitação')
+ else body=`<small>CHAMADO #${c.id} · ${c.plate}</small><h1>Solicitação registrada</h1><section>Etapa atual <b>${esc(c.stage)}</b></section>${btn('Atualizar','driver','','primary')}`
+ main.innerHTML='<div class="driver"><header>'+logo+btn('Voltar ao portal','portal')+'</header><small>CONDUTOR · TESTE LOCAL</small><section>'+body+'</section>'+(c?btn('Outra placa','new'):'')+'<footer id="install">'+(install?btn('Instalar no aparelho','install'):'<small>Apenas dados fictícios. Feche a aba para encerrar o teste.</small>')+'</footer></div>'
+}
+function blocked(n){return n>Date.now()/1000}
+function people(o){
+ let m=data.me
+ return '<h3>Equipe · '+o.people.length+' / '+o.slots+'</h3>'+o.people.map(u=>`<div class="row line"><div><b>${esc(u.login)}</b><small>${u.role} · ${u.approve?'Pode aprovar':'Sem aprovação'}${blocked(u.blocked)?' · Suspenso':''}</small></div>${m.id!=u.id&&(m.role==='admin'||m.role==='supervisor'||u.role!=='gestor')?'<div>'+btn(u.approve?'Retirar aprovação':'Permitir aprovação','permission',u.id)+btn(blocked(u.blocked)?'Reativar':'Suspender 1 h','access',u.id)+'</div>':''}</div>`).join('')+(m.role==='supervisor'?'':btn('Cadastrar usuário','staff',o.id))
+}
+function company(o){
+ let admin=data.me.kind==='admin',shop=o.kind==='prestador'
+ return `<section><div class="row"><h2>${esc(o.name)}</h2><span class="tag">${o.kind} · ${blocked(o.blocked)?'Suspensa':'Ativa'}</span></div><nav>${admin?btn(blocked(o.blocked)?'Reativar empresa':'Suspender empresa 1 h','block',o.id):''}${!shop&&admin?btn('Registrar depósito','deposit',o.id):''}${!shop&&(admin||data.me.role==='gestor')?btn('Vincular veículo','vehicle',o.id):''}</nav>${!shop&&['admin','gestor'].includes(data.me.role)?'<small>Saldo disponível</small><div class="big">'+money(o.saldo)+'</div><h3>Extrato de teste</h3>'+o.ledger.map(e=>`<div class="line row"><div>${e.kind} · ${esc(e.note)}<small>${e.created} UTC · ${esc(e.actor)}</small></div><b>${money(e.value)}</b></div>`).join(''):''}</section>`+(['admin','gestor','supervisor'].includes(data.me.role)?'<section>'+people(o)+'</section>':'')
+}
+function call(c){
+ let m=data.me,admin=m.kind==='admin',shop=m.kind==='prestador',s=c.stage,b=(label,a)=>btn(label,a,c.id,'primary')
+ return `<article><div class="row"><small>#${c.id} · ${c.created} UTC</small><span class="tag">${s}</span></div><h2>${esc(c.plate)} · ${esc(c.model||'Sem vínculo')}</h2><p>${esc(c.problem)}<br>${esc(c.location)}</p>${c.price?'<h3>'+money(c.price)+'</h3>':''}<div class="row">${c.front?btn('Frente','photo',c.id):''}${c.extra?btn('Detalhe','extra',c.id):''}
+ ${admin&&['Triagem','Validar vínculo'].includes(s)?b('Encaminhar','assign'):''}
+ ${shop&&s==='Orçar'?b('Orçar','quote'):''}
+ ${!admin&&!shop&&m.approve&&['Aprovar','Saldo insuficiente'].includes(s)?b('Aprovar e reservar','approve'):''}
+ ${shop&&s==='Autorizado'?b('Informar conclusão','done'):''}
+ ${admin&&s==='Conferência'?b('Confirmar baixa','settle'):''}
+ ${admin&&['Autorizado','Orçar','Aprovar','Saldo insuficiente'].includes(s)?btn('Cancelar','cancel',c.id):''}</div></article>`
+}
+async function render(){
+ if(location.search.includes('condutor'))return driver()
+ data=await api('state');let {me:m,orgs,calls}=data;if(!m)return login()
+ let admin=m.kind==='admin'
+ document.body.style.setProperty('--accent',({admin:'#263743',empresa:'#1659ad',locadora:'#146951',prestador:'#a44712'})[m.kind])
+ let org=orgs.find(o=>o.id===focusOrg)
+ let list=org?calls.filter(c=>c.org===org.id||c.shop===org.id):calls
+ let cards=orgs.map(o=>{let arr=calls.filter(c=>c.org===o.id||c.shop===o.id);return `<article><div class="row"><span class="tag">${o.kind}</span><small>${blocked(o.blocked)?'Suspensa':'Ativa'}</small></div><h2>${esc(o.name)}</h2><small>${o.kind==='prestador'?'Atendimentos':'Saldo disponível'}</small><div class="big">${o.kind==='prestador'?arr.length:money(o.saldo)}</div><p>${arr.length} chamados · ${o.people.length} usuários</p>${btn('Ver detalhes →','org',o.id,'primary')}</article>`}).join('')
+ main.innerHTML=`<header>${logo}<div class="row"><span class="tag">${esc(m.login)} · ${m.role}</span>${btn('Atualizar','refresh')}${btn('Trocar perfil','logout')}</div></header><small>DEMONSTRAÇÃO · ${m.kind.toUpperCase()}</small><h1>${esc(m.name||'Painel administrativo')}</h1><nav>${btn('Atendimentos ('+calls.length+')','calls','',tab==='calls'?'primary':'')}${btn(admin?'Empresas':'Minha organização','home','',tab==='home'?'primary':'')}${admin?btn('+ Empresa','company'):''}${btn('Abrir como condutor','driver')}</nav>
+ ${tab==='home'?(org?company(org):admin?'<div class="grid">'+cards+'</div><p>Faturamento, lucro e atrasos aguardam dados de custos e recebimentos.</p>':company(orgs[0])):''}
+ ${tab==='calls'||org?'<h2>Atendimentos</h2><div class="grid">'+(list.map(call).join('')||'<article>Nenhuma solicitação recebida.</article>')+'</div>':''}<footer><small>Operação de teste · Sem transferências bancárias ou disparos externos</small></footer>`
+}
+document.onchange=e=>{
+ if(e.target.name==='problem'){
+ let v=e.target.value
+ $('#detail').innerHTML=photo('detail',({Bateria:'Foto de cima da bateria',Pneu:'Foto do pneu e da medida',Alternador:'Foto do painel (opcional)'})[v]||'Foto do problema (opcional)',false)
+ }}
+document.onclick=async e=>{
+ let b=e.target.closest('button[data-a]');if(!b)return
+ let a=b.dataset.a,id=Number(b.dataset.i);target=id
+ try{
+ if(a==='view'){let row=db.orgs.find(o=>o.id===id);need(!row||(!blocked(row.blocked)&&!blocked(row.people[0].blocked)),'Acesso suspenso pelo administrador.');db.profile=id;save();tab=id===-1?'home':'calls';focusOrg=0;return await render()}
+ if(a==='reset'){db=seed();sessionStorage.removeItem('call');save();return login()}
+ if(a==='driver')return location.href='index4.html'
+ if(a==='portal')return location.href='index.html'
+ if(a==='install'){await install.prompt();install=null;return}
+ if(a==='new'){sessionStorage.removeItem('call');return driver()}
+ if(a==='back')return login()
+ if(a==='close')return dialog.close()
+ if(a==='geo')return navigator.geolocation.getCurrentPosition(p=>$('[name=location]').value=p.coords.latitude+', '+p.coords.longitude,()=>notice('Localização indisponível. Informe o endereço.'),{timeout:10000})
+ if(a==='company')return popup('Nova empresa',form(a,inp('name','Nome da organização')+select('kind','Ambiente',[['empresa','Empresa'],['locadora','Locadora'],['prestador','Prestador']])+'<h3>Primeiro gestor</h3>'+creds,'Criar empresa'))
+ if(a==='staff')return popup('Novo usuário',form(a,creds+select('role','Perfil',[['atendente','Atendente'],['supervisor','Supervisor'],['gestor','Gestor']])+'<label><input type=checkbox name=approve> Pode aprovar despesas</label>','Cadastrar'))
+ if(a==='vehicle')return popup('Vincular veículo',form(a,inp('plate','Placa')+inp('model','Modelo')+inp('owner','Proprietário'),'Salvar'))
+ if(a==='deposit')return popup('Depósito de teste',form(a,value+inp('note','Referência do depósito'),'Registrar'))
+ if(a==='assign')return popup('Encaminhar pedido',form(a,select('shop','Prestador',data.orgs.filter(o=>o.kind==='prestador').map(o=>[o.id,o.name])),'Encaminhar'))
+ if(a==='quote')return popup('Orçamento',form(a,value,'Enviar ao painel'))
+ if(a==='settle')return popup('Baixa sem novo débito',form(a,inp('note','Referência do pagamento fictício'),'Confirmar baixa local'))
+ if(['photo','extra'].includes(a)){let r=await api('photo',{id,extra:a==='extra'});return popup('Foto do chamado','<img alt="Evidência" src="data:image/jpeg;base64,'+r.image+'">')}
+ if(['access','permission','block'].includes(a)){
+ let o=data.orgs.find(x=>x.id===id),u=data.orgs.flatMap(o=>o.people).find(x=>x.id===id)
+ await api(a,{id,org:id,block:!blocked((a==='block'?o:u).blocked),approve:!u?.approve})
+ }
+ if(['approve','done','cancel'].includes(a)){if(!confirm(b.textContent+' • chamado #'+id+'?'))return;await api(a,{id})}
+ if(a==='org')focusOrg=id
+ if(['calls','home','logout'].includes(a)){focusOrg=0;tab=a==='home'?'home':'calls'}
+ if(a==='logout')await api(a)
+ await render()
+ }catch(err){notice(err.message)}
+}
+async function jpg(f){
+ if(!f?.size)return ''
+ let im=await createImageBitmap(f),cn=document.createElement('canvas'),s=Math.min(1,1440/Math.max(im.width,im.height))
+ cn.width=im.width*s;cn.height=im.height*s;cn.getContext('2d').drawImage(im,0,0,cn.width,cn.height);im.close()
+ return cn.toDataURL('image/jpeg',.82).split(',')[1]
+}
+document.onsubmit=async e=>{
+ e.preventDefault();let f=e.target,a=f.dataset.a,d=Object.fromEntries(new FormData(f)),b=f.querySelector('button:not([type=button])')
+ if(b.disabled)return;b.disabled=true
+ try{
+ if(a==='login'){challenge=(await api(a,d)).challenge;return login(true)}
+ if(a==='code'){await api(a,{...d,challenge});tab='home';focusOrg=0;return await render()}
+ if(a==='open'){
+ if(!validatePlate(d.plate))throw Error('Confira a placa.')
+ let key=sessionStorage.call||ref();sessionStorage.call=key
+ await api(a,{plate:normalizePlate(d.plate),ref:key});return await driver()
+ }
+ if(a==='submit'){
+ let r=await api(a,{problem:d.problem+(d.desc?' • '+d.desc:''),location:d.location,ref:sessionStorage.call,front:await jpg(d.front),detail:await jpg(d.detail)})
+ return driver(r)
+ }
+ if(d.value)d.value=Math.round(Number(d.value)*100)
+ if(d.shop)d.shop=Number(d.shop)
+ await api(a,{...d,org:target,id:target,ref:ref()})
+ dialog.close();await render();notice('Registro salvo')
+ }catch(err){f.querySelector('.error').textContent=err.name==='QuotaExceededError'?'Imagem grande. Use uma menor.':err.message}finally{b.disabled=false}
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if($('#install'))$('#install').innerHTML=btn('Instalar no aparelho','install')})
+
+db.profile=-1;save();render().catch(e=>notice(e.message))
+</script></body></html>
